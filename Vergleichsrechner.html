@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Basisrenten-Vergleichsrechner</title>
+    <link rel="stylesheet" href="src/css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="calculator-container">
+        <h1>Basisrenten-Vergleichsrechner</h1>
+        
+        <!-- Top Section: Personal Data and Tax Investment -->
+        <div class="input-section top">
+            <div class="personal-data">
+                <h2>Persönliche Daten</h2>
+                <div class="input-group">
+                    <label for="currentAge">Ihr aktuelles Alter</label>
+                    <div class="input-wrapper">
+                        <input type="number" id="currentAge" min="18" max="65" value="30" required>
+                        <span class="unit">Jahre</span>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label for="retirementAge">Renteneintrittsalter</label>
+                    <div class="input-wrapper">
+                        <input type="number" id="retirementAge" min="62" max="67" value="67" required>
+                        <span class="unit">Jahre</span>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label for="monthlyContribution">Monatlicher Beitrag</label>
+                    <div class="input-wrapper">
+                        <input type="number" id="monthlyContribution" min="50" value="500" required>
+                        <span class="unit">€</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tax-investment">
+                <h2>Investition Steuerrückerstattung</h2>
+                <div class="tax-calculation">
+                    <!-- Grenzsteuersatz und Ergebnis nebeneinander -->
+                    <div class="tax-input-row">
+                        <div class="input-group compact">
+                            <label for="taxRate">Grenzsteuersatz</label>
+                            <div class="input-wrapper">
+                                <input type="number" id="taxRate" step="0.1" min="0" max="45" value="42" required>
+                                <span class="unit">%</span>
+                            </div>
+                        </div>
+                        <div class="tax-summary">
+                            <div class="summary-row">
+                                <span>Jahresbeitrag:</span>
+                                <strong><span id="yearlyContribution">0</span> €</strong>
+                            </div>
+                            <div class="summary-row">
+                                <span>Absetzbar:</span>
+                                <strong><span id="deductibleAmount">0</span> €</strong>
+                            </div>
+                            <div class="summary-row highlight">
+                                <span>Steuerersparnis:</span>
+                                <strong><span id="taxSavings">0</span> €</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Parameter für Steuerinvestition in Grid-Layout -->
+                    <div class="investment-params-grid">
+                        <h4>Anlage der Steuerersparnis</h4>
+                        <div class="input-group compact">
+                            <label for="taxInvestmentName">Name der Steuerinvestition</label>
+                            <div class="input-wrapper">
+                                <select id="taxInvestmentPreset" onchange="calculator.applyTaxInvestmentPreset()">
+                                    <option value="">Beispiel-ETF auswählen...</option>
+                                    <option value="msci-world">MSCI World (IE00B4L5Y983)</option>
+                                    <option value="ftse-all-world">FTSE All-World (IE00BK5BQT80)</option>
+                                    <option value="sp500">S&P 500 (IE00B5BMR087)</option>
+                                    <option value="sp100">S&P 100 (IE00B5BMR749)</option>
+                                    <option value="sp400">S&P 400 MidCap (IE00B3VWN518)</option>
+                                    <option value="sp600">S&P 600 SmallCap (IE00B42W4L06)</option>
+                                    <option value="nasdaq">Nasdaq 100 (IE00B53SZB19)</option>
+                                    <option value="euro-stoxx">Euro Stoxx 50 (IE00B4L5ZD05)</option>
+                                    <option value="dax">DAX (DE0005933931)</option>
+                                    <option value="msci-emerging">MSCI Emerging Markets (IE00B4L5YC18)</option>
+                                    <option value="custom">Benutzerdefiniert</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="input-group compact">
+                            <label for="taxInvestmentName">Name der Steuerinvestition</label>
+                            <div class="input-wrapper">
+                                <input type="text" 
+                                       id="taxInvestmentName" 
+                                       value="ETF Steuerinvestition" 
+                                       placeholder="z.B. MSCI World ETF"
+                                       required>
+                            </div>
+                        </div>
+                        <div class="params-grid">
+                            <div class="input-group compact">
+                                <label for="taxInvestmentTER">TER</label>
+                                <div class="input-wrapper">
+                                    <input type="number" id="taxInvestmentTER" step="0.01" min="0" value="0.22" required>
+                                    <span class="unit">%</span>
+                                </div>
+                            </div>
+                            <div class="input-group compact">
+                                <label for="taxInvestmentOrderFees">Kaufgebühr</label>
+                                <div class="input-wrapper">
+                                    <input type="number" id="taxInvestmentOrderFees" step="0.01" min="0" value="0" required>
+                                    <span class="unit">%</span>
+                                </div>
+                            </div>
+                            <div class="input-group compact">
+                                <label for="taxInvestmentReturn">Rendite p.a.</label>
+                                <div class="input-wrapper">
+                                    <input type="number" id="taxInvestmentReturn" step="0.1" min="0" value="7" required>
+                                    <span class="unit">%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Section: ETFs and Products side by side -->
+        <div class="input-section main">
+            <div class="etf-section">
+                <h2>ETF zum Vergleich</h2>
+                <button id="addETF" class="btn">+ Neuen ETF hinzufügen</button>
+                
+                <div id="etfList">
+                    <div class="etf-item" id="etf1">
+                        <h3>ETF 1</h3>
+                        <div class="input-group">
+                            <label for="etfPreset1">ETF auswählen</label>
+                            <select id="etfPreset1" onchange="calculator.applyETFPreset(1)">
+                                <option value="">Beispiel-ETF auswählen...</option>
+                                <option value="msci-world">MSCI World (IE00B4L5Y983)</option>
+                                <option value="ftse-all-world">FTSE All-World (IE00BK5BQT80)</option>
+                                <option value="sp500">S&P 500 (IE00B5BMR087)</option>
+                                <option value="sp100">S&P 100 (IE00B5BMR749)</option>
+                                <option value="sp400">S&P 400 MidCap (IE00B3VWN518)</option>
+                                <option value="sp600">S&P 600 SmallCap (IE00B42W4L06)</option>
+                                <option value="nasdaq">Nasdaq 100 (IE00B53SZB19)</option>
+                                <option value="euro-stoxx">Euro Stoxx 50 (IE00B4L5ZD05)</option>
+                                <option value="dax">DAX (DE0005933931)</option>
+                                <option value="msci-emerging">MSCI Emerging Markets (IE00B4L5YC18)</option>
+                                <option value="custom">Benutzerdefiniert</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label for="taxInvestmentName1">Name der Investition</label>
+                            <input type="text" 
+                                   id="taxInvestmentName1" 
+                                   value="ETF Portfolio" 
+                                   placeholder="z.B. MSCI World ETF" 
+                                   required>
+                        </div>
+                        <div class="etf-costs">
+                            <div class="params-grid">
+                                <div class="input-group compact">
+                                    <label for="etfTER1">TER</label>
+                                    <div class="input-wrapper">
+                                        <input type="number" id="etfTER1" step="0.01" min="0" value="0.22" required>
+                                        <span class="unit">%</span>
+                                    </div>
+                                </div>                            <div class="input-group compact">
+                                <label for="etfOrderFees1">Kaufgebühr</label>
+                                <div class="input-wrapper">
+                                    <input type="number" id="etfOrderFees1" step="0.01" min="0" value="0" required>
+                                    <span class="unit">%</span>
+                                </div>
+                            </div>
+                                <div class="input-group compact">
+                                    <label for="etfExpectedReturn1">Rendite p.a.</label>
+                                    <div class="input-wrapper">
+                                        <input type="number" id="etfExpectedReturn1" step="0.1" min="0" value="7" required>
+                                        <span class="unit">%</span>
+                                    </div>
+                                </div>
+                                <div class="input-group compact">
+                                    <label for="etfDynamicIncrease1">Dynamik</label>
+                                    <div class="input-wrapper">
+                                        <input type="number" id="etfDynamicIncrease1" step="0.1" min="0" max="10" value="3" required>
+                                        <span class="unit">%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Add the delete button -->
+                        <button class="btn-delete" onclick="calculator.removeETF(1)">ETF entfernen</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="products-section">
+                <h2>Basisrente/Rürup Vergleich</h2>
+                <button id="addProduct" class="btn">+ Neues Produkt hinzufügen</button>
+                <div id="productsList">
+                    <!-- Products will be added by JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="charts-section">
+            <div class="wealth-chart">
+                <canvas id="wealthChart"></canvas>
+            </div>
+            
+            <div class="comparison-charts-container">
+                <div class="comparison-chart">
+                    <canvas id="etfChart"></canvas>
+                </div>
+                <div class="comparison-chart">
+                    <canvas id="basisrentenChart"></canvas>
+                </div>
+                <div class="comparison-table">
+                    <h3>Vermögensvergleich bei Renteneintritt</h3>
+                    <div id="comparisonTableContainer">
+                        <table id="comparisonTable">
+                            <thead>
+                                <tr>
+                                    <th>Anlageform</th>
+                                    <th>Endvermögen</th>
+                                    <th>Differenz</th>
+                                </tr>
+                            </thead>
+                            <tbody id="comparisonTableBody">
+                                <!-- Wird per JavaScript befüllt -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="src/js/calculator.js"></script>
+    <script src="src/js/charts.js"></script>
+</body>
+</html>
